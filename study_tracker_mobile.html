@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no,viewport-fit=cover">
+<title>学习进度 · 手机版</title>
+<style>
+  :root {
+    --math:#3B82F6;--major:#10B981;--english:#8B5CF6;--politics:#F59E0B;
+    --bg:#F0F4F8;--card:#FFF;--card2:#F8FAFC;--text:#1E293B;--text2:#64748B;--text3:#94A3B8;
+    --border:#E2E8F0;--dash:#CBD5E1;--overlay:rgba(15,23,42,.5);
+    --r:14px;--rs:10px;
+  }
+  [data-theme="dark"] {
+    --bg:#0F172A;--card:#1E293B;--card2:#334155;--text:#F1F5F9;--text2:#94A3B8;--text3:#64748B;
+    --border:#334155;--dash:#475569;--overlay:rgba(0,0,0,.7);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:env(safe-area-inset-bottom,0);transition:background .3s,color .3s}
+
+  /* ─── 顶部倒计时 ─── */
+  .cd-bar{background:linear-gradient(135deg,#0F172A,#1E293B);padding:12px 16px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:50}
+  [data-theme="dark"] .cd-bar{background:linear-gradient(135deg,#020617,#0F172A)}
+  .cd-days{font-size:38px;font-weight:800;color:#FFF;line-height:1;letter-spacing:-1px;min-width:70px}
+  .cd-info{flex:1;min-width:0}
+  .cd-exam{font-size:12px;color:#CBD5E1}
+  .cd-exam strong{color:#F59E0B}
+  .cd-pct{font-size:10px;color:#64748B;margin-top:2px}
+
+  /* ─── 工具栏 ─── */
+  .tb{padding:10px 12px;display:flex;gap:6px;align-items:center;overflow-x:auto;-webkit-overflow-scrolling:touch;background:var(--bg);position:sticky;top:58px;z-index:49}
+  .tb::-webkit-scrollbar{display:none}
+  .tbl{display:flex;gap:3px;background:var(--border);border-radius:8px;padding:2px;flex-shrink:0}
+  .tbl button{padding:7px 12px;border-radius:6px;border:none;font-size:12px;font-weight:500;cursor:pointer;background:transparent;color:var(--text2);white-space:nowrap}
+  .tbl button.active{background:var(--card);color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .tb-actions{display:flex;gap:6px;margin-left:auto;flex-shrink:0}
+  .tb-btn{width:34px;height:34px;border-radius:8px;border:1.5px solid var(--border);background:var(--card);font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text);transition:all .15s}
+  .tb-btn:active{background:var(--border)}
+  .tb-pill{font-size:11px;color:var(--text2);padding:6px 10px;background:var(--card);border-radius:99px;border:1px solid var(--border);white-space:nowrap;flex-shrink:0}
+  .tb-pill b{color:var(--text)}
+
+  /* ─── 内容区 ─── */
+  .content{padding:8px 10px 100px}
+  .subject-title{font-size:18px;font-weight:700;padding:8px 4px 6px;display:flex;align-items:center;gap:8px}
+  .subject-dot{width:12px;height:12px;border-radius:50%}
+  .subject-stat{font-size:12px;color:var(--text2);margin-left:auto}
+
+  .task-item{background:var(--card);border-radius:var(--r);padding:14px;margin-bottom:8px;box-shadow:0 1px 2px rgba(0,0,0,.04);position:relative;transition:all .15s;border:1.5px solid transparent;cursor:pointer}
+  .task-item:active{background:var(--card2)}
+  .task-item.starred{border-color:rgba(245,158,11,.3)}
+  .task-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .task-name-row{display:flex;align-items:center;gap:6px;overflow:hidden;flex:1}
+  .level-tag{font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;flex-shrink:0}
+  .level-tag.l-total{background:#F1F5F9;color:#475569}[data-theme="dark"] .level-tag.l-total{background:#334155;color:#CBD5E1}
+  .level-tag.l-month{background:#FEF3C7;color:#92400E}[data-theme="dark"] .level-tag.l-month{background:#3D2E0A;color:#FCD34D}
+  .level-tag.l-week{background:#DBEAFE;color:#1E40AF}[data-theme="dark"] .level-tag.l-week{background:#1E3A5F;color:#93C5FD}
+  .level-tag.l-day{background:#FCE7F3;color:#9D174D}[data-theme="dark"] .level-tag.l-day{background:#4A1D3D;color:#F9A8D4}
+  .task-name{font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .star{font-size:14px;flex-shrink:0;color:var(--text3)}
+  .star.on{color:#F59E0B}
+  .task-stat{font-size:12px;color:var(--text2);white-space:nowrap;flex-shrink:0}
+  .task-dates{display:flex;gap:8px;font-size:11px;color:var(--text2);margin-bottom:6px}
+  .task-dates .overdue{color:#EF4444;font-weight:600}
+  .bar-track{height:8px;background:var(--card2);border-radius:99px;overflow:hidden}
+  .bar-fill{height:100%;border-radius:99px;transition:width .4s}
+  .bar-fill.done{opacity:.5}
+
+  .empty-state{text-align:center;color:var(--text3);padding:40px 20px;font-size:14px}
+  .empty-state .big{font-size:40px;margin-bottom:8px}
+  .btn-add-big{display:block;width:100%;padding:14px;border:2px dashed var(--dash);border-radius:var(--r);background:var(--card);color:var(--text2);font-size:15px;cursor:pointer;text-align:center;margin-bottom:8px;transition:all .15s}
+  .btn-add-big:active{background:var(--card2);border-color:var(--text2);color:var(--text)}
+
+  /* ─── 全屏面板(替代侧栏) ─── */
+  .panel{position:fixed;inset:0;z-index:80;background:var(--bg);transform:translateY(110%);transition:transform .3s cubic-bezier(.4,0,.2,1);overflow-y:auto;display:flex;flex-direction:column}
+  .panel.open{transform:translateY(0)}
+  .panel-head{padding:14px 16px;display:flex;align-items:center;gap:10px;background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:2}
+  .panel-head h3{font-size:17px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .panel-close{width:36px;height:36px;border-radius:50%;border:none;background:var(--card2);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--text)}
+  .panel-body{padding:16px;flex:1}
+  .panel-ring{width:100px;height:100px;border-radius:50%;margin:0 auto 14px;display:flex;align-items:center;justify-content:center}
+  .panel-ring-inner{width:74px;height:74px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800}
+  .panel-info{font-size:13px;color:var(--text2);text-align:center;margin-bottom:14px;line-height:1.7}
+  .panel-update{padding:14px;background:var(--card);border-radius:var(--r);margin-bottom:14px}
+  .upd-btns{display:flex;gap:5px;margin-bottom:8px}
+  .upd-btns button{flex:1;padding:10px;border-radius:8px;border:1.5px solid var(--border);background:var(--bg);font-size:13px;cursor:pointer;font-weight:500;color:var(--text)}
+  .upd-btns .active{border-color:var(--math);background:rgba(59,130,246,.08);color:var(--math)}
+  .panel-update input{width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:8px;font-size:15px;margin-bottom:6px;outline:none;background:var(--bg);color:var(--text);font-family:inherit}
+  .panel-update input:focus{border-color:var(--math)}
+  .panel-btns{display:flex;gap:8px;margin-bottom:16px}
+  .panel-btns button{flex:1;padding:12px;border-radius:8px;border:1.5px solid var(--border);font-size:14px;cursor:pointer;font-weight:500;background:var(--card);color:var(--text)}
+  .panel-btns .danger{color:#DC2626;border-color:#FECACA}
+  .panel-btns .danger:active{background:#FEE2E2}
+  .hist-title{font-size:14px;font-weight:600;margin-bottom:8px}
+  .hist-item{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--card);border-radius:8px;margin-bottom:4px;font-size:13px}
+  .hist-item .h-date{color:var(--text3);font-size:11px}
+  .hist-item .h-amount{font-weight:600}
+  .hist-item .h-mode{font-size:10px;color:var(--text3);background:var(--card2);padding:2px 6px;border-radius:4px}
+
+  /* ─── 快捷菜单(长按) ─── */
+  .menu-overlay{position:fixed;inset:0;z-index:90;background:var(--overlay);display:flex;align-items:flex-end;justify-content:center;animation:fadeIn .15s}
+  .menu-sheet{background:var(--card);border-radius:16px 16px 0 0;width:100%;max-width:500px;padding:8px 16px 24px;animation:slideUp .2s}
+  .menu-sheet button{display:block;width:100%;padding:15px;border:none;background:transparent;font-size:16px;text-align:center;cursor:pointer;border-bottom:1px solid var(--border);color:var(--text);font-family:inherit}
+  .menu-sheet button:last-child{border-bottom:none;color:var(--text3)}
+  .menu-sheet button.danger{color:#DC2626}
+  .menu-sheet button:active{background:var(--card2)}
+
+  /* ─── 底部TabBar ─── */
+  .tabbar{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--border);display:flex;z-index:60;padding-bottom:env(safe-area-inset-bottom,0)}
+  .tabbar button{flex:1;padding:8px 4px 6px;border:none;background:transparent;font-size:10px;cursor:pointer;color:var(--text3);display:flex;flex-direction:column;align-items:center;gap:3px;transition:color .15s}
+  .tabbar button .tb-icon{font-size:20px;line-height:1}
+  .tabbar button.active{color:var(--math)}
+  .tabbar button.dash-tab.active{color:#1E293B}
+  [data-theme="dark"] .tabbar button.dash-tab.active{color:#F1F5F9}
+
+  /* ─── 仪表盘 ─── */
+  .dash-section{margin-bottom:20px}
+  .dash-title{font-size:15px;font-weight:600;margin-bottom:10px}
+  .dash-rings{display:flex;gap:12px;justify-content:space-around;flex-wrap:wrap;margin-bottom:16px}
+  .dring{text-align:center;width:70px}
+  .dring-circle{width:64px;height:64px;border-radius:50%;margin:0 auto 6px;display:flex;align-items:center;justify-content:center}
+  .dring-inner{width:46px;height:46px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700}
+  .dring-label{font-size:11px;font-weight:600}
+  .dring-sub{font-size:9px;color:var(--text2)}
+  .dash-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+  .dstat{padding:14px;background:var(--card);border-radius:var(--r);text-align:center}
+  .dstat .val{font-size:20px;font-weight:700}
+  .dstat .lbl{font-size:11px;color:var(--text2);margin-top:2px}
+  .hm-grid{display:flex;gap:2px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+  .hm-week{display:flex;flex-direction:column;gap:2px;flex-shrink:0}
+  .hm-day{width:14px;height:14px;border-radius:3px;background:#EBEDF0}
+  [data-theme="dark"] .hm-day{background:#334155}
+  .hm-day.l1{background:#C6E48B}.hm-day.l2{background:#7BC96F}.hm-day.l3{background:#239A3B}.hm-day.l4{background:#196127}
+  [data-theme="dark"] .hm-day.l1{background:#4A7C2E}[data-theme="dark"] .hm-day.l2{background:#5B9A3A}[data-theme="dark"] .hm-day.l3{background:#6DB847}[data-theme="dark"] .hm-day.l4{background:#8AD460}
+  .hm-legend{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--text3);margin-top:4px}
+  .hm-leg-dot{width:12px;height:12px;border-radius:3px}
+
+  /* ─── 模态/Toast ─── */
+  .overlay-modal{position:fixed;inset:0;z-index:100;background:var(--overlay);display:flex;align-items:center;justify-content:center;animation:fadeIn .15s}
+  .modal{background:var(--card);border-radius:var(--r);width:92vw;max-width:400px;max-height:85vh;overflow-y:auto;padding:20px}
+  .modal h3{font-size:17px;margin-bottom:14px}
+  .modal label{font-size:11px;font-weight:600;color:var(--text2);margin-bottom:3px;display:block}
+  .modal input{width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:15px;margin-bottom:10px;outline:none;background:var(--bg);color:var(--text);font-family:inherit}
+  .modal input:focus{border-color:var(--math)}
+  .modal-row{display:flex;gap:8px}.modal-row>*{flex:1}
+  .modal-btns{display:flex;gap:8px;margin-top:8px}
+  .btn{flex:1;padding:12px;border-radius:8px;border:none;font-size:15px;font-weight:600;cursor:pointer}
+  .btn-p{background:#1E293B;color:#FFF}.btn-p:active{opacity:.8}
+  .btn-s{background:var(--card2);color:var(--text);border:1.5px solid var(--border)}
+  .level-sel{display:flex;gap:4px;margin-bottom:10px}
+  .level-sel button{flex:1;padding:8px;border-radius:6px;border:1.5px solid var(--border);font-size:12px;cursor:pointer;background:var(--card);color:var(--text)}
+  .level-sel .active{border-color:#1E293B;background:#1E293B;color:#FFF}
+  .check-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;cursor:pointer}
+  .check-row input{width:18px;height:18px;accent-color:#F59E0B;margin:0}
+  .check-row label{font-size:14px;color:var(--text);margin:0;font-weight:500;text-transform:none;letter-spacing:0}
+  .toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 20px;border-radius:99px;font-size:13px;z-index:200;pointer-events:none;animation:toastIn .25s}
+  .achievement{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#1E293B,#334155);color:#FFF;padding:12px 20px;border-radius:12px;z-index:300;font-size:14px;font-weight:600;animation:achieveIn .4s,achieveOut .4s 2.5s forwards;pointer-events:none}
+  .confirm-overlay{position:fixed;inset:0;z-index:110;background:var(--overlay);display:flex;align-items:center;justify-content:center}
+  .confirm-box{background:var(--card);border-radius:var(--r);padding:20px;width:85vw;max-width:340px;text-align:center}
+  .confirm-box p{font-size:15px;margin-bottom:16px}
+  .confirm-btns{display:flex;gap:8px}
+  .confirm-btns button{flex:1;padding:12px;border-radius:8px;border:none;font-size:14px;font-weight:600;cursor:pointer}
+
+  @keyframes fadeIn{from{opacity:0}}
+  @keyframes slideUp{from{transform:translateY(100%)}}
+  @keyframes toastIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+  @keyframes achieveIn{from{opacity:0;transform:translate(-50%,-20px)}to{opacity:1;transform:translate(-50%,0)}}
+  @keyframes achieveOut{to{opacity:0;transform:translate(-50%,-20px)}}
+</style>
+</head>
+<body>
+
+<div class="cd-bar">
+  <div class="cd-days" id="cd-days">--</div>
+  <div class="cd-info"><div class="cd-exam">距27考研 <strong>2026.12.19</strong></div><div class="cd-pct" id="cd-pct2"></div></div>
+</div>
+
+<div class="tb">
+  <div class="tbl" id="level-tabs">
+    <button class="active" data-lv="all">全部</button>
+    <button data-lv="total">总任务</button>
+    <button data-lv="month">月</button>
+    <button data-lv="week">周</button>
+    <button data-lv="day">日</button>
+  </div>
+  <div class="tb-actions">
+    <span class="tb-pill" id="streak-pill"></span>
+    <button class="tb-btn" id="btn-theme" onclick="toggleTheme()">🌙</button>
+    <button class="tb-btn" onclick="exportJSON()" title="备份">💾</button>
+    <button class="tb-btn" onclick="document.getElementById('import-file').click()" title="恢复">📥</button>
+    <input type="file" id="import-file" accept=".json" style="display:none" onchange="importJSON(event)">
+  </div>
+</div>
+
+<div class="content" id="content"></div>
+
+<div class="panel" id="panel"></div>
+<div class="tabbar" id="tabbar"></div>
+
+<script>
+const LS_KEY='study_tracker_v6';
+const EXAM_DATE=new Date('2026-12-19'),PREP_START=new Date('2026-03-01');
+const SUBJECTS=[
+  {id:'数学',hex:'#3B82F6',bg:'#EFF6FF',dbg:'#1E3A5F'},
+  {id:'专业课',hex:'#10B981',bg:'#ECFDF5',dbg:'#1A3D2F'},
+  {id:'英语',hex:'#8B5CF6',bg:'#F5F3FF',dbg:'#2D1B69'},
+  {id:'政治',hex:'#F59E0B',bg:'#FFFBEB',dbg:'#3D2E0A'},
+];
+const LVL={total:'总任务',month:'月任务',week:'周任务',day:'日任务'};
+const LCLS={total:'l-total',month:'l-month',week:'l-week',day:'l-day'};
+
+let data={},logs={},currLevel='all',currSubj=0,currView='subj'; // subj|dash
+let panelSubj='',panelIdx=-1,panelMode='add';
+
+// ─── 数据 ───
+function load(){
+  try{const raw=localStorage.getItem(LS_KEY);if(raw){const d=JSON.parse(raw);data=d.data||{};logs=d.logs||{}}}catch(e){data={};logs={}}
+  SUBJECTS.forEach(s=>{if(!data[s.id])data[s.id]=[];if(data[s.id]&&!Array.isArray(data[s.id]))data[s.id]=Object.entries(data[s.id]).map(([n,t])=>({name:n,level:'total',...t}))});
+  SUBJECTS.forEach(s=>{data[s.id].forEach(t=>{if(!t.level)t.level='total';if(!t.history)t.history=[]})});
+  autoResetDay();
+  if(localStorage.getItem('study_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');
+  document.getElementById('btn-theme').textContent=document.documentElement.hasAttribute('data-theme')?'☀️':'🌙';
+}
+function save(){localStorage.setItem(LS_KEY,JSON.stringify({data,logs}))}
+function ts(){return new Date().toISOString().slice(0,10)}
+function ff(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function autoResetDay(){const t=ts();SUBJECTS.forEach(s=>data[s.id].forEach(x=>{if(x.level==='day'&&x._lastReset&&x._lastReset!==t)x.done=0;x._lastReset=t}))}
+function toggleTheme(){const is=document.documentElement.hasAttribute('data-theme');if(is)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme','dark');localStorage.setItem('study_theme',is?'light':'dark');document.getElementById('btn-theme').textContent=is?'🌙':'☀️'}
+
+// ─── JSON备份/恢复 ───
+function exportJSON(){const b=new Blob([JSON.stringify({data,logs,achieved:[...aSet],exported:new Date().toISOString()},null,2)],{type:'application/json'});const u=URL.createObjectURL(b);const el=document.createElement('a');el.href=u;el.download=`学习备份_${ts()}.json`;el.click();URL.revokeObjectURL(u);toast('已备份')}
+function importJSON(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);confirm('确认恢复？当前数据将被覆盖。',()=>{if(d.data)data=d.data;if(d.logs)logs=d.logs;if(d.achieved)aSet=new Set(d.achieved);save();render();toast('已恢复')})}catch(ex){toast('格式错误')}};r.readAsText(f);e.target.value=''}
+
+// ─── 日志 ───
+function logToday(dur){const t=ts();if(!logs[t])logs[t]={打卡:true,时长:0};logs[t].打卡=true;if(dur)logs[t].时长=(logs[t].时长||0)+dur;save()}
+
+// ─── 成就 ───
+let aSet=new Set();try{aSet=new Set(JSON.parse(localStorage.getItem('study_achieved')||'[]'))}catch(e){}
+function checkAch(){
+  const msgs=[];let td=0;SUBJECTS.forEach(s=>data[s.id].forEach(t=>td+=t.done));
+  let n=0;SUBJECTS.forEach(s=>n+=data[s.id].length);
+  const tm=Object.values(logs).reduce((s,l)=>s+(l.时长||0),0);const st=calcStreak();
+  const ch=[
+    {id:'t100',c:td>=100,m:'🏆 累计完成 100 次！'},{id:'t500',c:td>=500,m:'🏆 累计完成 500 次！'},
+    {id:'t1k',c:td>=1000,m:'🏆 累计完成 1000 次！'},{id:'t5k',c:td>=5000,m:'🏆 累计完成 5000 次！'},
+    {id:'n5',c:n>=5,m:'📋 创建了 5 个任务'},{id:'n10',c:n>=10,m:'📋 创建了 10 个任务'},
+    {id:'s3',c:st>=3,m:'🔥 连续打卡 3 天！'},{id:'s7',c:st>=7,m:'🔥 连续打卡 7 天！'},
+    {id:'s14',c:st>=14,m:'🔥 连续打卡 14 天！'},{id:'s30',c:st>=30,m:'🔥 连续打卡 30 天！'},
+    {id:'h1',c:tm>=60,m:'⏱ 学习 1 小时！'},{id:'h10',c:tm>=600,m:'⏱ 学习 10 小时！'},
+    {id:'h50',c:tm>=3000,m:'⏱ 学习 50 小时！'},{id:'h100',c:tm>=6000,m:'⏱ 学习 100 小时！'},
+  ];
+  ch.forEach(x=>{if(x.c&&!aSet.has(x.id)){aSet.add(x.id);msgs.push(x.m)}});
+  localStorage.setItem('study_achieved',JSON.stringify([...aSet]));return msgs;
+}
+function showAch(msgs){msgs.forEach((m,i)=>{setTimeout(()=>{const el=document.createElement('div');el.className='achievement';el.textContent=m;document.body.appendChild(el);setTimeout(()=>el.remove(),3000)},i*600)})}
+function calcStreak(){const now=new Date();let s=0;for(let i=0;i<365;i++){const d=new Date(now);d.setDate(d.getDate()-i);if(logs[ff(d)]&&logs[ff(d)].打卡)s++;else break}return s}
+
+// ─── 倒计时 ───
+function updCD(){
+  const now=new Date();const dl=Math.ceil((EXAM_DATE-now)/86400000),td=Math.ceil((EXAM_DATE-PREP_START)/86400000),el=td-dl,pct=td>0?Math.min(el/td*100,100):0;
+  document.getElementById('cd-days').textContent=Math.max(dl,0);
+  document.getElementById('cd-pct2').textContent=`备考进度 ${pct.toFixed(1)}% · 起点 ${ff(PREP_START)}`;
+}
+
+// ─── 渲染内容 ───
+function render(){
+  updCD();autoResetDay();
+  document.getElementById('streak-pill').innerHTML=`🔥 <b>${calcStreak()}</b>天`;
+  const content=document.getElementById('content');
+  if(currView==='dash'){renderDash();return}
+
+  const s=SUBJECTS[currSubj],tasks=data[s.id];
+  const filtered=currLevel==='all'?tasks:tasks.filter(t=>t.level===currLevel);
+  const ft=filtered.reduce((a,t)=>a+t.total,0),fd=filtered.reduce((a,t)=>a+t.done,0);
+
+  let html=`<div class="subject-title"><span class="subject-dot" style="background:${s.hex}"></span>${s.id}<span class="subject-stat">${filtered.length}项 · ${ft?Math.round(fd/ft*100):0}%</span></div>`;
+
+  if(filtered.length===0){
+    html+=`<div class="empty-state"><div class="big">📭</div>暂无此类任务</div>`;
+  }else{
+    filtered.forEach((t,i)=>{
+      const realIdx=tasks.indexOf(t),pct=Math.min(t.done/t.total*100,100).toFixed(1);
+      const dl=daysLeft(t.deadline),od=isOverdue(t.deadline);
+      let dh='';if(t.start||t.deadline){dh='<div class="task-dates">';if(t.start)dh+=`<span>📅 ${t.start}</span>`;if(t.deadline){const cl=od?'overdue':'';let lb='';if(dl!==null){if(od)lb=`⚠ 超${Math.abs(dl)}天`;else if(dl===0)lb='今天截止';else lb=`剩${dl}天`}dh+=`<span class="${cl}">⏰ ${t.deadline} ${lb}</span>`}dh+='</div>'}
+      html+=`<div class="task-item${t.starred?' starred':''}" style="${t.starred?'background:'+(document.documentElement.hasAttribute('data-theme')?s.dbg:s.bg):''}" onclick="openPanel('${s.id}',${realIdx})" oncontextmenu="event.preventDefault();showMenu('${s.id}',${realIdx})">
+        ${dh}
+        <div class="task-row"><span class="task-name-row"><span class="level-tag ${LCLS[t.level]}">${LVL[t.level]}</span><span class="star ${t.starred?'on':''}">${t.starred?'⭐':'☆'}</span><span class="task-name">${t.name}</span></span><span class="task-stat">${t.done}/${t.total}${t.unit} · ${pct}%</span></div>
+        <div class="bar-track"><div class="bar-fill${t.done>=t.total?' done':''}" style="width:${pct}%;background:${s.hex}"></div></div>
+      </div>`;
+    });
+  }
+  html+=`<button class="btn-add-big" onclick="showAdd('${s.id}')">+ 添加任务</button>`;
+  content.innerHTML=html;
+}
+function daysLeft(d){if(!d)return null;return Math.ceil((new Date(d)-new Date(new Date().toDateString()))/86400000)}
+function isOverdue(d){if(!d)return false;return new Date(d)<new Date(new Date().toDateString())}
+
+// ─── 仪表盘 ───
+function renderDash(){
+  let allDone=0,allTotal=0;const ss={};
+  SUBJECTS.forEach(s=>{let d=0,t=0;data[s.id].forEach(x=>{d+=x.done;t+=x.total});ss[s.id]={done:d,total:t,pct:t?Math.round(d/t*100):0};allDone+=d;allTotal+=t});
+  const allPct=allTotal?Math.round(allDone/allTotal*100):0;
+  const tm=Object.values(logs).reduce((s,l)=>s+(l.时长||0),0);
+  const td=logs[ts()]||{};
+  const now=new Date();const dow=now.getDay();const mon=new Date(now);mon.setDate(now.getDate()-(dow===0?6:dow-1));
+  const wd=[];for(let i=0;i<7;i++){const d=new Date(mon);d.setDate(mon.getDate()+i);wd.push({label:'周'+(i+1),k:ff(d),m:(logs[ff(d)]?logs[ff(d)].时长:0)||0})}
+  const mx=Math.max(...wd.map(d=>d.m),1);
+
+  let html=`<div class="dash-section"><div class="dash-title">📊 完成率</div><div class="dash-rings">
+    <div class="dring"><div class="dring-circle" style="background:conic-gradient(#1E293B ${allPct*3.6}deg,var(--border) 0)"><div class="dring-inner">${allPct}%</div></div><div class="dring-label">总进度</div><div class="dring-sub">${allDone}/${allTotal}</div></div>
+    ${SUBJECTS.map(s=>{const st=ss[s.id];return`<div class="dring"><div class="dring-circle" style="background:conic-gradient(${s.hex} ${st.pct*3.6}deg,var(--border) 0)"><div class="dring-inner">${st.pct}%</div></div><div class="dring-label">${s.id}</div><div class="dring-sub">${st.done}/${st.total}</div></div>`}).join('')}
+  </div></div>`;
+
+  html+=`<div class="dash-stats"><div class="dstat"><div class="val">${calcStreak()}</div><div class="lbl">🔥 连续打卡</div></div><div class="dstat"><div class="val">${Math.floor(tm/60)}h${tm%60}m</div><div class="lbl">⏱ 累计时长</div></div><div class="dstat"><div class="val">${td.时长||0}m</div><div class="lbl">📌 今日时长</div></div><div class="dstat"><div class="val">${Object.keys(logs).filter(k=>logs[k].打卡).length}</div><div class="lbl">📆 打卡天数</div></div></div>`;
+
+  html+=`<div class="dash-section"><div class="dash-title">📊 本周时长</div><div style="display:flex;align-items:flex-end;gap:6px;height:70px;padding:0 4px">${wd.map(d=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:9px;color:var(--text3)">${d.m||''}</span><div style="width:100%;max-width:32px;border-radius:4px 4px 0 0;min-height:2px;height:${d.m/mx*58}px;background:${d.k===ts()?'#1E293B':'var(--dash)'}"></div><span style="font-size:10px;color:var(--text2)">${d.label}</span></div>`).join('')}</div></div>`;
+
+  html+=`<div class="dash-section"><div class="dash-title">🗓 热力图</div><div class="hm-grid">${renderHM()}</div><div class="hm-legend"><span>少</span><span class="hm-leg-dot" style="background:#EBEDF0"></span><span class="hm-leg-dot" style="background:#C6E48B"></span><span class="hm-leg-dot" style="background:#7BC96F"></span><span class="hm-leg-dot" style="background:#239A3B"></span><span class="hm-leg-dot" style="background:#196127"></span><span>多</span></div></div>`;
+  document.getElementById('content').innerHTML=html;
+}
+function renderHM(){
+  const now=new Date();const end=new Date(now);end.setDate(now.getDate()-now.getDay()+6);const start=new Date(end);start.setDate(end.getDate()-24*7+1);
+  const weeks=[];for(let w=new Date(start);w<=end;w.setDate(w.getDate()+7)){const wk=[];for(let d=0;d<7;d++){const day=new Date(w);day.setDate(w.getDate()+d);wk.push(ff(day))}weeks.push(wk)}
+  return weeks.map(w=>`<div class="hm-week">${w.map(date=>{const m=(logs[date]?logs[date].时长:0)||0;let l='';if(m>0)l='l1';if(m>30)l='l2';if(m>90)l='l3';if(m>180)l='l4';return`<div class="hm-day ${l}" title="${date}: ${m||0}分钟"></div>`}).join('')}</div>`).join('');
+}
+
+// ─── 全屏详情面板 ───
+function openPanel(subj,idx){
+  panelSubj=subj;panelIdx=idx;panelMode='add';
+  const t=data[subj][idx],s=SUBJECTS.find(x=>x.id===subj);
+  const pct=Math.min(t.done/t.total*100,100).toFixed(1);
+  const hist=(t.history||[]).slice().reverse().slice(0,30);
+  document.getElementById('panel').innerHTML=`
+    <div class="panel-head"><h3>${t.name}</h3><button class="panel-close" onclick="closePanel()">✕</button></div>
+    <div class="panel-body">
+      <div class="panel-ring" style="background:conic-gradient(${s.hex} ${pct*3.6}deg,var(--border) 0)"><div class="panel-ring-inner">${pct}%</div></div>
+      <div class="panel-info">
+        <div>总量：${t.total} ${t.unit} | 已完成：${t.done} | 剩余：${t.total-t.done}</div>
+        ${t.start?`<div>📅 开始：${t.start}</div>`:''}${t.deadline?`<div>⏰ 截止：${t.deadline} ${isOverdue(t.deadline)?'<span style="color:#EF4444">(已超期)</span>':''}</div>`:''}
+      </div>
+      <div class="panel-update">
+        <div class="upd-btns" id="p-upd"><button class="active" onclick="setPMode('add')">+ 增加</button><button onclick="setPMode('set')">= 设为</button><button onclick="setPMode('done')">✓ 完成</button></div>
+        <input id="p-amt" type="number" min="1" placeholder="本次完成多少" inputmode="numeric">
+        <input id="p-dur" type="number" min="1" placeholder="⏱ 时长(分钟，可选)" inputmode="numeric">
+        <button class="btn btn-p" style="width:100%;margin-top:4px;background:${s.hex}" onclick="panelUpdate()">更新</button>
+      </div>
+      <div class="panel-btns">
+        <button onclick="closePanel();showEdit('${subj}',${idx})">✏️ 编辑</button>
+        <button class="danger" onclick="delFromPanel('${subj}',${idx})">🗑 删除</button>
+      </div>
+      <div class="hist-title">📜 更新记录</div>
+      ${hist.length?hist.map(h=>{const lb=h.mode==='set'?'设为':(h.mode==='done'?'完成':'+');return`<div class="hist-item"><span><span class="h-date">${h.date}</span> <span class="h-mode">${lb}</span></span><span class="h-amount">${h.amount} ${t.unit}</span></div>`}).join(''):'<div style="text-align:center;color:var(--text3);padding:16px">暂无记录</div>'}
+    </div>`;
+  document.getElementById('panel').classList.add('open');
+  setTimeout(()=>{const inp=document.getElementById('p-amt');if(inp)inp.focus()},350);
+}
+function closePanel(){document.getElementById('panel').classList.remove('open')}
+function setPMode(m){panelMode=m;document.querySelectorAll('#p-upd button').forEach(b=>b.classList.remove('active'));const inp=document.getElementById('p-amt');if(m==='add'){document.querySelector('#p-upd button').classList.add('active');inp.style.display='';inp.placeholder='本次完成多少'}else if(m==='set'){document.querySelectorAll('#p-upd button')[1].classList.add('active');inp.style.display='';inp.placeholder='当前已完成'}else{document.querySelectorAll('#p-upd button')[2].classList.add('active');inp.style.display='none'}}
+function panelUpdate(){
+  if(!panelSubj||panelIdx<0)return;const t=data[panelSubj][panelIdx];
+  if(panelMode==='done'){t.done=t.total;addHist(t,'done',t.total);finUpdate(t,parseInt(document.getElementById('p-dur').value)||0);closePanel();return}
+  const amt=parseInt(document.getElementById('p-amt').value);if(!amt||amt<1){toast('请输入数量');return}
+  if(panelMode==='set'){if(amt>t.total){toast('超过总量');return}t.done=amt}else{if(t.done+amt>t.total){toast(`最多还能 +${t.total-t.done}`);return}t.done+=amt}
+  addHist(t,panelMode,amt);finUpdate(t,parseInt(document.getElementById('p-dur').value)||0);openPanel(panelSubj,panelIdx);
+}
+
+// ─── 长按菜单 ───
+function showMenu(subj,idx){
+  const el=document.createElement('div');el.className='menu-overlay';
+  el.innerHTML=`<div class="menu-sheet">
+    <button onclick="closeMenu();openPanel('${subj}',${idx})">📋 查看详情</button>
+    <button onclick="closeMenu();quickUpdate('${subj}',${idx})">📝 快速更新</button>
+    <button onclick="closeMenu();moveUp('${subj}',${idx})">⬆️ 上移</button>
+    <button onclick="closeMenu();moveDown('${subj}',${idx})">⬇️ 下移</button>
+    <button class="danger" onclick="closeMenu();delTask('${subj}',${idx})">🗑 删除</button>
+    <button onclick="closeMenu()">取消</button>
+  </div>`;
+  el.onclick=e=>{if(e.target===el)el.remove()};
+  el.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{setTimeout(()=>el.remove(),100)}));
+  document.body.appendChild(el);
+}
+function closeMenu(){const m=document.querySelector('.menu-overlay');if(m)m.remove()}
+function moveUp(subj,idx){if(idx<=0)return;const tasks=data[subj];[tasks[idx-1],tasks[idx]]=[tasks[idx],tasks[idx-1]];save();render();toast('已上移')}
+function moveDown(subj,idx){const tasks=data[subj];if(idx>=tasks.length-1)return;[tasks[idx],tasks[idx+1]]=[tasks[idx+1],tasks[idx]];save();render();toast('已下移')}
+
+// ─── 快速更新弹窗 ───
+let quSubj='',quIdx=-1,quMode='add';
+function quickUpdate(subj,idx){
+  quSubj=subj;quIdx=idx;quMode='add';const t=data[subj][idx],s=SUBJECTS.find(x=>x.id===subj);
+  showModal(`
+    <h3>📝 更新「${t.name}」</h3>
+    <div style="text-align:center;padding:12px;background:${document.documentElement.hasAttribute('data-theme')?s.dbg:s.bg};border-radius:10px;margin-bottom:10px"><div style="font-size:28px;font-weight:700;color:${s.hex}">${t.done}<span style="font-size:14px;color:var(--text2)"> / ${t.total} ${t.unit}</span></div><div style="font-size:11px;color:var(--text2)">剩余 ${t.total-t.done} ${t.unit}</div></div>
+    <div class="upd-btns" id="qu-mode"><button class="active" onclick="setQMode('add')">+ 增加</button><button onclick="setQMode('set')">= 设为</button><button onclick="setQMode('done')">✓ 完成</button></div>
+    <label>数量</label><input id="q-amt" type="number" min="1" placeholder="本次完成多少" inputmode="numeric">
+    <label>⏱ 时长(可选)</label><input id="q-dur" type="number" min="1" placeholder="不填则跳过" inputmode="numeric">
+    <div class="modal-btns"><button class="btn btn-s" onclick="closeModal()">取消</button><button class="btn btn-p" id="q-ok" style="background:${s.hex}">更新</button></div>
+  `,()=>{document.getElementById('q-ok').onclick=()=>{
+    if(quMode==='done'){t.done=t.total;addHist(t,'done',t.total);finUpdate(t,parseInt(document.getElementById('q-dur').value)||0);return}
+    const amt=parseInt(document.getElementById('q-amt').value);if(!amt||amt<1){toast('请输入数量');return}
+    if(quMode==='set'){if(amt>t.total){toast('超过总量');return}t.done=amt}else{if(t.done+amt>t.total){toast('超过总量');return}t.done+=amt}
+    addHist(t,quMode,amt);finUpdate(t,parseInt(document.getElementById('q-dur').value)||0)
+  }})
+}
+function setQMode(m){quMode=m;document.querySelectorAll('#qu-mode button').forEach(b=>b.classList.remove('active'));const inp=document.getElementById('q-amt');if(m==='add'){document.querySelector('#qu-mode button').classList.add('active');inp.style.display='';inp.placeholder='本次完成多少'}else if(m==='set'){document.querySelectorAll('#qu-mode button')[1].classList.add('active');inp.style.display='';inp.placeholder='当前已完成'}else{document.querySelectorAll('#qu-mode button')[2].classList.add('active');inp.style.display='none'}}
+
+// ─── 历史 ───
+function addHist(t,mode,amt){if(!t.history)t.history=[];t.history.push({date:ts(),mode,amount})}
+
+function finUpdate(t,dur){logToday(dur);save();render();closeModal();t.done>=t.total?toast('🎉 已完成！'):toast('已更新');const ms=checkAch();if(ms.length)showAch(ms)}
+
+// ─── 添加任务 ───
+function showAdd(subj){
+  const s=SUBJECTS.find(x=>x.id===subj),today=ts();
+  showModal(`
+    <h3>➕ 添加任务</h3>
+    <label>名称</label><input id="a-name" placeholder="例：背单词">
+    <div class="modal-row"><div><label>总量</label><input id="a-total" type="number" min="1" inputmode="numeric"></div><div><label>单位</label><input id="a-unit" value="个"></div></div>
+    <div class="modal-row"><div><label>开始</label><input id="a-start" type="date" value="${today}"></div><div><label>截止</label><input id="a-deadline" type="date"></div></div>
+    <label>层级</label><div class="level-sel" id="a-level"><button class="active" data-lv="total">🏔 总</button><button data-lv="month">📅 月</button><button data-lv="week">📆 周</button><button data-lv="day">☀️ 日</button></div>
+    <div class="check-row" onclick="const cb=document.getElementById('a-star');cb.checked=!cb.checked"><input type="checkbox" id="a-star"><label>⭐ 重点标记</label></div>
+    <div class="modal-btns"><button class="btn btn-s" onclick="closeModal()">取消</button><button class="btn btn-p" id="a-ok" style="background:${s.hex}">添加</button></div>
+  `,()=>{let lv='total';document.querySelectorAll('#a-level button').forEach(b=>{b.onclick=()=>{document.querySelectorAll('#a-level button').forEach(x=>x.classList.remove('active'));b.classList.add('active');lv=b.dataset.lv}});document.getElementById('a-ok').onclick=()=>{const nm=document.getElementById('a-name').value.trim(),tot=parseInt(document.getElementById('a-total').value);if(!nm||!tot||tot<1){toast('请填写完整');return}if(data[subj].some(x=>x.name===nm)){toast('已存在');return}data[subj].push({name:nm,total:tot,done:0,unit:document.getElementById('a-unit').value.trim()||'个',start:document.getElementById('a-start').value||null,deadline:document.getElementById('a-deadline').value||null,starred:document.getElementById('a-star').checked,level:lv,_lastReset:ts(),history:[]});save();render();closeModal();toast(`已添加「${nm}」`)}})
+}
+
+// ─── 编辑 ───
+function showEdit(subj,idx){
+  const t=data[subj][idx],s=SUBJECTS.find(x=>x.id===subj);
+  showModal(`
+    <h3>✏️ 编辑</h3>
+    <label>名称</label><input id="e-name" value="${t.name}">
+    <div class="modal-row"><div><label>总量</label><input id="e-total" type="number" min="1" value="${t.total}" inputmode="numeric"></div><div><label>单位</label><input id="e-unit" value="${t.unit||'个'}"></div></div>
+    <div class="modal-row"><div><label>开始</label><input id="e-start" type="date" value="${t.start||''}"></div><div><label>截止</label><input id="e-deadline" type="date" value="${t.deadline||''}"></div></div>
+    <label>层级</label><div class="level-sel" id="e-level"><button data-lv="total" class="${t.level==='total'?'active':''}">🏔 总</button><button data-lv="month" class="${t.level==='month'?'active':''}">📅 月</button><button data-lv="week" class="${t.level==='week'?'active':''}">📆 周</button><button data-lv="day" class="${t.level==='day'?'active':''}">☀️ 日</button></div>
+    <div class="check-row" onclick="const cb=document.getElementById('e-star');cb.checked=!cb.checked"><input type="checkbox" id="e-star" ${t.starred?'checked':''}><label>⭐ 重点</label></div>
+    <div class="modal-btns"><button class="btn btn-s" onclick="closeModal()">取消</button><button class="btn btn-p" id="e-ok" style="background:${s.hex}">保存</button></div>
+  `,()=>{let lv=t.level||'total';document.querySelectorAll('#e-level button').forEach(b=>{b.onclick=()=>{document.querySelectorAll('#e-level button').forEach(x=>x.classList.remove('active'));b.classList.add('active');lv=b.dataset.lv}});document.getElementById('e-ok').onclick=()=>{const nm=document.getElementById('e-name').value.trim();if(!nm){toast('名称不能空');return}t.name=nm;t.total=parseInt(document.getElementById('e-total').value)||t.total;t.unit=document.getElementById('e-unit').value.trim()||'个';t.start=document.getElementById('e-start').value||null;t.deadline=document.getElementById('e-deadline').value||null;t.starred=document.getElementById('e-star').checked;t.level=lv;if(t.done>t.total)t.done=t.total;save();render();closeModal();toast('已保存')}})
+}
+
+function delTask(subj,idx){const t=data[subj][idx];confirm(`删除「${t.name}」？`,()=>{data[subj].splice(idx,1);save();render();closePanel();closeModal();toast('已删除')})}
+function delFromPanel(subj,idx){closePanel();setTimeout(()=>delTask(subj,idx),300)}
+
+// ─── 底部TabBar ───
+function renderTabs(){
+  const tb=document.getElementById('tabbar');
+  tb.innerHTML=SUBJECTS.map((s,i)=>`<button class="${currView==='subj'&&currSubj===i?'active':''}" onclick="switchSubj(${i})"><span class="tb-icon">${['📐','🔧','📖','⚖️'][i]}</span>${s.id}</button>`).join('');
+  tb.innerHTML+=`<button class="dash-tab ${currView==='dash'?'active':''}" onclick="switchView('dash')"><span class="tb-icon">📊</span>总览</button>`;
+}
+function switchSubj(i){currSubj=i;currView='subj';render();renderTabs();window.scrollTo(0,0)}
+function switchView(v){currView=v;render();renderTabs();window.scrollTo(0,0)}
+
+// ─── 层级筛选 ───
+document.addEventListener('DOMContentLoaded',()=>{
+  document.getElementById('level-tabs').addEventListener('click',e=>{
+    const btn=e.target.closest('button');if(!btn)return;
+    document.querySelectorAll('#level-tabs button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');currLevel=btn.dataset.lv;render();
+  });
+});
+
+// ─── 模态 ───
+let mEl=null;
+function showModal(h,cb){if(mEl)mEl.remove();mEl=document.createElement('div');mEl.className='overlay-modal';mEl.innerHTML=`<div class="modal">${h}</div>`;mEl.onclick=e=>{if(e.target===mEl)closeModal()};document.body.appendChild(mEl);setTimeout(cb,50);const inp=mEl.querySelector('input:not([type="checkbox"])');if(inp)setTimeout(()=>inp.focus(),100)}
+function closeModal(){if(mEl){mEl.remove();mEl=null}}
+function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2000)}
+function confirm(msg,cb){const el=document.createElement('div');el.className='confirm-overlay';el.innerHTML=`<div class="confirm-box"><p>${msg}</p><div class="confirm-btns"><button class="btn btn-s" id="cf-no">取消</button><button class="btn btn-p" id="cf-yes" style="background:#DC2626">确认</button></div></div>`;document.body.appendChild(el);el.querySelector('#cf-no').onclick=()=>el.remove();el.querySelector('#cf-yes').onclick=()=>{el.remove();cb()}}
+
+load();render();renderTabs();
+setInterval(updCD,60000);
+const im=checkAch();if(im.length)setTimeout(()=>showAch(im),800);
+</script>
+</body>
+</html>
